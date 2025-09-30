@@ -1,0 +1,1087 @@
+﻿<HTML><HEAD><TITLE>河北省普通高中学业水平合格性考试无纸化考试平台</TITLE>
+<META content="text/html; charset=utf-8" http-equiv=Content-Type>
+<META name=viewport content=width=device-width>
+<SCRIPT type=text/javascript>
+
+        function judgeBrowserType() {
+            //if (window.ActiveXObject || "ActiveXObject" in window) {
+            //}
+            //else {
+            //    alert("请使用ie浏览器进行答题！");
+            //    window.opener = null;
+            //    window.open('', '_self');
+            //    window.close();
+            //}
+        }
+    </SCRIPT>
+</HEAD>
+<BODY onload=Window_OnLoad();><LINK rel=stylesheet href="1_files/public.css"><LINK rel=stylesheet href="1_files/SinglePaper.css">
+<SCRIPT type=text/javascript src="1_files/ckplayer.js"></SCRIPT>
+
+<SCRIPT type=text/javascript src="1_files/jquery-1.7.2.min.js"></SCRIPT>
+
+<script>
+const answers={1:'C',2:'A',3:'D',4:'C',5:'A',6:'A',7:'D',8:'A',9:'C',10:'D',11:'D',12:'A',
+  13:'D',14:'A',15:'A',16:'A',17:'D',18:'C',19:'D',20:'D',21:'A',22:'C',23:'D',24:'A',25:'C'};
+
+  const testTime = 20;
+    function Window_OnLoad() {
+        //judgeBrowserType();
+        //initAd();
+        ticker();//初始化时间
+        var tid = window.setInterval("ticker()", 60000);//每隔1分钟刷新一次时间
+        tzgd();//调整高度
+        showQstDetail($("#hidNowQstNo").val());//显示当前题目
+
+        if ($("#hidSubcno").val() == "21") {
+            if ($("#idShowDtsm").val() == "1") {
+                $("#dtsmdiv").css("display", "block");
+                $("#bjs").css("display", "block");
+            }
+        } else {
+            $("#dtsmdiv").css("display", "none");
+            $("#bjs").css("display", "none");
+            $("#dtsm").css("display", "none");
+        }
+
+        if ($("#idShowDtsm").val() == "0") {
+            $("#jxdt").html("继续答题");
+        }
+    }
+
+    function ticker() {
+        //var lcfrmstuno = document.getElementById("hidStuNo").value;
+        //var lcfrmclsno = document.getElementById("hidClsNo").value;        
+        //var lcRetStr = GetServerTime(lcfrmstuno, lcfrmclsno);
+        nowTime=new Date().getTime();
+        const lgnTime = sessionStorage.getItem("lgnTime");
+        const lbl=document.getElementById("lblMiniutes");
+        if(!lgnTime){
+            sessionStorage.setItem("lgnTime",nowTime);
+            lbl.innerHTML = testTime;	
+        }else{
+            var lnMinutes = testTime-Math.floor((nowTime-lgnTime)/60000);
+            lbl.innerHTML =lnMinutes;
+        }
+        
+        // if (typeof (lcRetStr) != "undefined") {
+        //     if (isNaN(lcRetStr) == false) {
+        //         lnMinutes = parseInt(lcRetStr);
+        //         var lbl = document.getElementById("lblMiniutes");
+        //         lbl.innerHTML = lnMinutes;
+        //     }
+        //     else {
+        //         alert("请立即刷新网页校正时间！");
+        //         window.location.reload();
+        //         return;
+        //     }
+        // }
+        if (lnMinutes <= 3 && lnMinutes > 0) {
+            alert("剩余" + lnMinutes + "分钟，请注意存盘！");
+        }
+        if (lnMinutes == 0) {
+            //不强制收卷
+        }
+        if (lnMinutes <= -3) {
+            //不强制收卷
+        }
+    }
+
+    // function GetServerTime(stuNo, clsNo) {
+    //     var lcXmlStr = "<?xml version='1.0' ?>" +
+    //         "<time>" +
+    //         "<stuNo>" + stuNo + "</stuNo>" +
+    //         "<clsNo>" + clsNo + "</clsNo>" +
+    //         "</time>";
+    //     var loXMLDoc;
+    //     var xmlHTTP;
+    //     if (window.ActiveXObject) {
+    //         loXMLDoc = new ActiveXObject("Microsoft.XMLDOM");
+    //         loXMLDoc.async = false;
+    //         loXMLDoc.loadXML(lcXmlStr);
+
+    //         xmlHTTP = new ActiveXObject("Microsoft.XMLHTTP");
+    //         xmlHTTP.open("POST", "/InteractData/XMLGetServerTime", false);
+    //         xmlHTTP.send(loXMLDoc);
+    //     }
+    //     else if (document.implementation && document.implementation.createDocument) {
+    //         loXMLDoc = document.implementation.createDocument('', '', null);
+    //         loXMLDoc.async = false;
+
+    //         var oParser = new DOMParser();
+    //         loXMLDoc = oParser.parseFromString(lcXmlStr, "text/xml");
+
+    //         xmlHTTP = new window.XMLHttpRequest();
+    //         xmlHTTP.open("POST", "/InteractData/XMLGetServerTime", false);
+    //         xmlHTTP.send(loXMLDoc);
+    //     }
+    //     else {
+    //         throw false;
+    //     }
+    //     var res = xmlHTTP.responseText;
+    //     if (res != "") {
+    //         return res;
+    //     }
+    //     else {
+    //         return "";
+    //     }
+    // }
+
+    function divclicks(pQstType) {//handle radio input click event
+        const lcStr = window.event.currentTarget.name;
+        const lcSrc = window.event.srcElement.name;
+        let lcResult = document.activeElement.value;
+        sessionStorage.setItem(lcStr,lcResult); 
+        document.all("DIV" + lcStr.substring(1, lcStr.length)).style.backgroundColor = "#cce8e7";
+        var nowQst = $("#hidNowQstNo").val();
+        $("#dtkDh" + nowQst).removeClass("dtkcy");
+        $("#dtkDh" + nowQst).removeClass("dtkyck");
+        $("#dtkDh" + nowQst).addClass("dtkyd");
+ 
+    }
+    function filterBlank(lcStrBlank) {
+        lcStrBlank = lcStrBlank.replace("%%", "\\%%");
+        lcStrBlank = lcStrBlank.replace("//", "%%");
+        return " " + lcStrBlank + " ";
+    }
+
+    function SubmitAsw(pcStuNo, pcQstNo, pcResult, pcClsNo) {
+        var res;
+        try {
+            var lcXmlStr = "<?xml version='1.0' ?>\n" +
+                "<save>" +
+                "<stuno>" + pcStuNo + "</stuno>" +
+                "<qstno>" + pcQstNo + "</qstno>" +
+                "<result>" + pcResult + "</result>" +
+                "<clsno>" + pcClsNo + "</clsno>" +
+                "</save>";
+            var loXMLDoc;
+            var xmlHTTP;
+            if (window.ActiveXObject) {
+                loXMLDoc = new ActiveXObject("Microsoft.XMLDOM");
+                loXMLDoc.async = false;
+                loXMLDoc.loadXML(lcXmlStr);
+
+                xmlHTTP = new ActiveXObject("Microsoft.XMLHTTP");
+                xmlHTTP.open("POST", "/InteractData/XMLResult", false);
+                xmlHTTP.send(loXMLDoc);
+            }
+            else if (document.implementation && document.implementation.createDocument) {
+                loXMLDoc = document.implementation.createDocument('', '', null);
+                loXMLDoc.async = false;
+
+                var oParser = new DOMParser();
+                loXMLDoc = oParser.parseFromString(lcXmlStr, "text/xml");
+
+                xmlHTTP = new window.XMLHttpRequest();
+                xmlHTTP.open("POST", "/InteractData/XMLResult", false);
+                xmlHTTP.send(loXMLDoc);
+            }
+            else {
+                throw false;
+
+            }
+            res = xmlHTTP.responseText;
+        }
+        catch (e) {
+            res = "web服务器访问异常"
+        }
+        return res;
+    }
+
+    // function qstart(pCztNo, pType, pFile) {
+    //     var stuNo = document.getElementById("hidStuNo").value;
+    //     var clsNo = document.getElementById("hidClsNo").value;
+    //     addLog(pType, "1");
+    //     //$.post("/InteractData/XMLClickCZT", "stuno=" + stuNo + "&clsno=" + clsNo + "&ptype=" + pType + "&type=1&subcno=" + subcno + "&qstno=" + qstno, function (res) { });
+    //     var myError = new Error();
+    //     if (false) {
+    //         alert("请先保存答题结果并关闭打开着的答题窗口,然后才能打开另一题!");
+    //         paper1.ActivateWin();
+    //     }
+    //     else {
+    //         var lcStr;
+    //         var lcPath;
+    //         lcPath = document.all("ws_dir2").value;
+    //         if (lcPath.substring(lcPath.length - 1, lcPath.length) != "\\") {
+    //             lcPath = lcPath + "\\";
+    //         }
+    //         lcPath = lcPath + document.getElementById("hidStuNo").value;
+    //         lcStr = lcPath + "\\" + pFile.replace(";", "\\");
+    //         try {
+    //             if (pType == 21) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 22) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 23) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 24) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 27) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 28) {
+    //                 window.open(lcPath);
+    //             }
+    //             else if (pType == 25) {
+    //                 var lcStr1 = window.event.srcElement.name;
+    //                 var lcQstNo = lcStr1.substring(1, lcStr1.length);
+    //                 window.open(pFile + "?QstNo=" + lcQstNo + "&StuNo=" + document.getElementById("hidStuNo").value);
+    //             }
+    //             else if (pType == 26) {
+    //             }
+    //             else if (pType == 32) {
+    //                 document.getElementById("txtCommand").value = "openQstExe//" + lcStr.toLowerCase();
+    //                 document.getElementById("btnCallVB").click();
+    //             }
+    //             else if (pType == 35) {
+    //                 var lcStr1 = window.event.srcElement.name;
+    //                 var lcQstNo = lcStr1.substring(1, lcStr1.length);
+    //                 window.open("/WEBMAIL/wmLogin?QstNo=" + lcQstNo + "&StuNo=" + document.getElementById("hidStuNo").value);
+    //             }
+    //             else if (pType == 36) {
+    //             }
+    //             else {
+    //                 window.open(lcPath);
+    //             }
+    //             for (var i = 1; i < document.getElementById("CztNum").value; i++) {
+    //                 document.all("CZT" + i).style.backgroundColor = "";
+
+    //             }
+    //             document.all("CZT" + pCztNo).style.backgroundColor = "#cce8e7";
+    //         }
+    //         catch (e) {
+    //             //alert(e.message);
+    //         }
+    //     }
+    // }
+
+    document.oncontextmenu = function rightClick() { return false; }
+
+    
+
+    // document.addEventListener('keydown',(event)=> {
+    //     //alert(window.event.key);
+    //     //        Ҽ   Ctrl+n  shift+F10  F5ˢ ¡  ˸  
+    //     //alert("ASCII     ǣ "+event.key);
+    //     event.preventDefault();
+    //     if ((event.altKey) &&
+    //         ((event.key ==='ArrowLeft') ||     //     Alt+         
+    //             (event.key ==='ArrowRight'))) {    //     Alt+         
+    //         alert("  ׼  ʹ  ALT+     ǰ         ҳ  ");
+    //         //event.returnValue = false;
+    //         return false;
+    //     }
+    //     if ((event.key == 'F1') ||                   //     F1
+    //         (event.key == 'F12') ||                     //      F12
+    //         (event.ctrlKey && event.key == 'R')) { //Ctrl + R
+    //         event.key = 0;
+    //         //event.returnValue = false;
+    //         return false;
+    //     }
+    //     if ((event.ctrlKey) && (event.key === 'C')) {
+    //         CheckCopyHtml();
+    //     }
+    //     if ((event.ctrlKey) && (event.key === 'a'))     //     Ctrl+a
+    //         //event.returnValue = false;
+    //         return false;
+    //     if ((event.ctrlKey) && (event.key === 'n'))     //     Ctrl+n
+    //         //event.returnValue = false;
+    //         return false;
+    //     if ((event.shiftKey) && (event.key === 'F10')) //     shift+F10
+    //         // event.returnValue = false;
+    //         return false;
+    //     if (event.key === 'F10') //     F10
+    //         //event.returnValue = false;
+    //         return false;
+    //     if (event.key === 'F3') //     F3
+    //         //event.returnValue = false;
+    //         return false;
+    //     if (event.srcElement.tagName === "A" && event.shiftKey)
+    //         //window.event.returnValue = false;    //     shift          ¿ һ  ҳ
+    //         return false;
+    //     if ((event.altKey) && (event.key === 'F4')) { //    Alt+F4
+    //         window.showModelessDialog("about:blank", "", "dialogWidth:1px;dialogheight:1px");
+    //         return false;
+    //     }
+    // });
+
+    function CheckCopyHtml() {
+        var selectObj = null, rangeObj = null, selectedText = "";
+        if (window.getSelection) {
+            selectObj = window.getSelection();
+            selectedText = selectObj.toString();
+        } else if (document.selection) {
+            selectObj = document.selection;
+            rangeObj = selectObj.createRange();
+            selectedText = rangeObj.text;
+        }
+        if (selectedText.length > 20) {
+            selectedText = selectedText.substring(0, 20);
+        }
+        if (selectedText.length > 0) {
+            window.clipboardData.clearData("Text");
+            window.clipboardData.setData("Text", selectedText);
+            console.log(selectedText);
+            alert("复制成功");
+        }
+    }
+
+    function goPSave() {
+        const radioButtons = document.querySelectorAll('input[type="radio"]');
+  let score=0,wrong='错误:',noAnswer=0; 
+  radioButtons.forEach((radioButton) => {
+    selectedAns=sessionStorage.getItem(radioButton.name);
+    if(selectedAns && selectedAns===radioButton.value){
+      // if(answers[radioButton.name]===selectedAns){
+      //   document.all("DIV"+radioButton.name.substring(1)).style.backgroundColor = "#cce8e7";
+      // }else{
+      //   document.all("DIV"+radioButton.name.substring(1)).style.backgroundColor = "#f5c2c2";
+      // }
+    
+    const lcQstDiv=document.getElementById("DIV"+radioButton.name.substring(1));
+    const lcQstTitle=lcQstDiv.querySelector(".box_title");
+    const qstNo=lcQstTitle.textContent.substring(1,lcQstTitle.textContent.indexOf("-"));
+
+   
+
+      if(answers[qstNo]===selectedAns){
+        score+=1;
+      }else{
+        wrong+=`第${qstNo}题选${answers[qstNo]}错选${selectedAns};`;
+      } 
+  }
+   })
+   noAnswer=Object.keys(answers).length-sessionStorage.length+1;
+
+   alert(`选择题得分：${score}/${Object.keys(answers).length}\n${wrong}\n未选择：${noAnswer}题`);
+    }
+
+    // function checkPaper() {
+    //     var stuNo = document.getElementById("hidStuNo").value;
+    //     var clsNo = document.getElementById("hidClsNo").value;
+    //     var lcXmlStr = "<?xml version='1.0' ?>" +
+    //         "<check>" +
+    //         "<stuNo>" + stuNo + "</stuNo>" +
+    //         "<clsNo>" + clsNo + "</clsNo>" +
+    //         "</check>";
+
+    //     //var loXMLDoc = new ActiveXObject("Microsoft.XMLDOM");
+    //     //loXMLDoc.async = false;
+    //     //loXMLDoc.loadXML(lcXmlStr);
+    //     //var xmlHTTP = new ActiveXObject("Microsoft.XMLHTTP");
+    //     //xmlHTTP.open("POST", "/InteractData/XMLCheckPaper", false);
+    //     //xmlHTTP.send(loXMLDoc);
+    //     //var res = xmlHTTP.responseText;
+
+    //     var loXMLDoc;
+    //     var xmlHTTP;
+    //     if (window.ActiveXObject) {
+    //         loXMLDoc = new ActiveXObject("Microsoft.XMLDOM");
+    //         loXMLDoc.async = false;
+    //         loXMLDoc.loadXML(lcXmlStr);
+
+    //         xmlHTTP = new ActiveXObject("Microsoft.XMLHTTP");
+    //         xmlHTTP.open("POST", "/InteractData/XMLCheckPaper", false);
+    //         xmlHTTP.send(loXMLDoc);
+    //     }
+    //     else if (document.implementation && document.implementation.createDocument) {
+    //         loXMLDoc = document.implementation.createDocument('', '', null);
+    //         loXMLDoc.async = false;
+
+    //         var oParser = new DOMParser();
+    //         loXMLDoc = oParser.parseFromString(lcXmlStr, "text/xml");
+
+    //         xmlHTTP = new window.XMLHttpRequest();
+    //         xmlHTTP.open("POST", "/InteractData/XMLCheckPaper", false);
+    //         xmlHTTP.send(loXMLDoc);
+    //     }
+
+    //     var res = xmlHTTP.responseText;
+    //     return res;
+    // }
+
+    function JumpQst(e) {
+        //console.log(e.getAttribute("value"));
+        var a = e.getAttribute("value");
+
+        //addLog("跳转至第" + (parseInt(a) + 1) + "题", "2");
+        $("#hidNowQstNo").val(a);
+        showQstDetail(a);
+    }
+
+    function showQstDetail(a) {//显示题目细节
+        juegeQstNum();//考题边界判断
+        document.querySelectorAll(".dottedDiv").forEach((item)=>{
+        item.querySelector('.sm').style.display="none";
+          //console.log(item.querySelector('.sm').style.display);
+        });
+        
+       var qstAll=$(".con_box");
+       qstAll.each((i,item)=>{
+        if(i==a){
+          const tl=item.parentNode;
+          if(tl.getAttribute("class")){
+              tl.querySelector(".sm").style.display="block";
+          }
+         item.style.display="block"; 
+
+        }else{
+          item.style.display="none";
+        }
+       });
+       if ($("#dtkDh" + a).hasClass("dtkyd")) {
+        } else {
+            $("#dtkDh" + a).addClass("dtkyck");
+        }
+        
+    }
+
+    function tzgd() {//调整高度
+        var wHeight = window.innerHeight;
+        if (typeof (wHeight) == "undefined")
+            wHeight = document.body.clientHeight;
+        var newHeight = wHeight - 180;
+        if (newHeight < 650)
+            newHeight = 650;
+        $("#content").height(newHeight + "px");
+        $("#tgDetail").css("min-height", (newHeight - 170) + "px");
+    }
+
+    window.onresize = function () {
+        tzgd();//调整高度
+    };
+
+    function showPrevQst() {//上一题
+        var nowQst = parseInt($("#hidNowQstNo").val());
+        $("#hidNowQstNo").val(nowQst - 1);
+        showQstDetail(nowQst - 1);
+        //addLog("上一题","2");
+    }
+
+    function showNextQst() {//下一题
+        var nowQst = parseInt($("#hidNowQstNo").val());
+        $("#hidNowQstNo").val(nowQst + 1);
+        showQstDetail(nowQst + 1);
+        //addLog("下一题", "2");
+    }
+
+    function juegeQstNum() {//考题边界判断
+        var nowQst = $("#hidNowQstNo").val();
+        var maxQst = $("#hidMaxQstNo").val();
+        if (nowQst == 0) {
+            $("#syt").attr("disabled", "true");
+            $("#syt").css("background", "#AAAAAA");
+        } else {
+            $("#syt").removeAttr("disabled");
+            $("#syt").css("background", "#FB8C23");
+        }
+
+        if (nowQst == maxQst) {
+            $("#xyt").attr("disabled", "true");
+            $("#xyt").css("background", "#AAAAAA");
+        } else {
+            $("#xyt").removeAttr("disabled");
+            $("#xyt").css("background", "#FB8C23");
+        }
+    }
+
+    function cunyi() {//存疑
+        var nowQst = $("#hidNowQstNo").val();
+        $("#dtkDh" + nowQst).addClass("dtkcy");
+        var qstNo = $("#hidQstNoList").val().split('|')[nowQst];
+        var nowQst = $("#hidNowQstNo").val();
+        $("#dtkDh" + nowQst).addClass("dtkcy");
+        var qstNo = $("#hidQstNoList").val().split('|')[nowQst];
+        var lcStuNo = document.getElementById("hidStuNo").value;
+        var hidClsNo = document.getElementById("hidClsNo").value;
+        $.ajax({
+            type: "get",
+            url: "/InteractDataNew/XMLResultCY",
+            dataType: "html",
+            data: "Random=" + Math.random() + "&qstno=" + qstNo + "&stuno=" + lcStuNo + "&clsno=" + hidClsNo,
+            cache: false,
+            success: function (msg) {
+            },
+            error: function (msgerror) {
+            }
+        });
+        addLog("存疑待查", "2");
+    }
+
+    function addLog(pType, type) {
+        var stuNo = document.getElementById("hidStuNo").value;
+        var clsNo = document.getElementById("hidClsNo").value;
+        var subcno = document.getElementById("hidSubcno").value;
+        var nowQst = $("#hidNowQstNo").val();
+        var qstNo = $("#hidQstNoList").val().split('|')[nowQst];
+        $.post("/InteractData/XMLClickCZT", "stuno=" + stuNo + "&clsno=" + clsNo + "&ptype=" + pType + "&type=" + type + "&subcno=" + subcno + "&qstno=" + qstNo, function (res) { });
+    }
+
+    function showDtsm() {//显示答题说明
+        $("#dtsmdiv").css("display", "block");
+        $("#bjs").css("display", "block");
+    }
+
+    function closeDTSM() {
+        $("#dtsmdiv").css("display", "none");
+        $("#bjs").css("display", "none");
+        $("#jxdt").html("继续答题");
+    }
+
+    function fangda() {//放大字体
+        var fontSize = parseInt($("#tgDetail").css("font-size"), 10);
+        fontSize = fontSize + 2;
+        $("#tgDetail").css("font-size", fontSize + "px");
+    }
+
+    function suoxiao() {//缩小字体
+        var fontSize = parseInt($("#tgDetail").css("font-size"), 10);
+        fontSize = fontSize - 2;
+        if (fontSize < 10)
+            fontSize = 10;
+        $("#tgDetail").css("font-size", fontSize + "px");
+    }
+
+</script>
+
+<style type="text/css">
+
+  .con_box{
+    display:none;
+  }
+  .con_box:target{
+    display:block;
+  }
+  .con_box:target~.con_box{
+    display:none; 
+  }
+
+  hr{
+    display:none;
+  }
+  .hrc{
+    display:block;
+  }
+
+  .top2 {
+    MIN-WIDTH: 1200px; WIDTH: 100%; BACKGROUND: #1095a4; HEIGHT: 100px
+  }
+  .exam_ins2 {
+    Z-INDEX: 89; POSITION: absolute; WIDTH: 980px; BACKGROUND: url(11_files/banner2.jpg) no-repeat center 50%; HEIGHT: 70px; MARGIN-LEFT: -490px; TOP: 15px; LEFT: 50%
+  }
+  .page {
+    BACKGROUND: #f2f5f9
+  }
+  .conBody {
+    BORDER-BOTTOM: #aaa 1px solid; BORDER-LEFT: #aaa 1px solid; BACKGROUND: #fff; FLOAT: left; HEIGHT: 100%; BORDER-TOP: #aaa 1px solid; BORDER-RIGHT: #aaa 1px solid; box-shadow: 3px #000; border-radius: 3px
+  }
+  .leftCon {
+    BOX-SIZING: border-box; WIDTH: 230px
+  }
+  .leftCon P {
+    TEXT-ALIGN: center; PADDING-BOTTOM: 0px; LINE-HEIGHT: 25px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; FONT-SIZE: 14px; PADDING-TOP: 0px
+  }
+  .rightCon {
+    OVERFLOW-X: hidden; OVERFLOW-Y: auto; WIDTH: 945px; MARGIN-LEFT: 20px
+  }
+  #ImgStu {
+    WIDTH: 120px; MARGIN-LEFT: 55px
+  }
+  #dtsm {
+    TEXT-ALIGN: center; LINE-HEIGHT: 40px; MARGIN-TOP: 10px; WIDTH: 100%; BACKGROUND: #1095a4; HEIGHT: 40px; COLOR: #fff; FONT-SIZE: 20px; CURSOR: pointer; FONT-WEIGHT: bold
+  }
+  #dtk {
+    TEXT-ALIGN: center; LINE-HEIGHT: 40px; MARGIN-TOP: 10px; WIDTH: 100%; MARGIN-BOTTOM: 5px; BACKGROUND: #1095a4; HEIGHT: 40px; COLOR: #fff; FONT-SIZE: 20px; FONT-WEIGHT: bold
+  }
+  .dtkTh {
+    BORDER-BOTTOM: #333 1px solid; TEXT-ALIGN: center; BORDER-LEFT: #333 1px solid; LINE-HEIGHT: 20px; MARGIN: 2px; WIDTH: 20px; FLOAT: left; HEIGHT: 20px; FONT-SIZE: 14px; BORDER-TOP: #333 1px solid; CURSOR: pointer; BORDER-RIGHT: #333 1px solid; border-radius: 3px
+  }
+  #dtkBj {
+    MARGIN: 10px 0px 0px 20px; FONT-SIZE: 14px
+  }
+  .dtkTsk {
+    BORDER-BOTTOM: #333 1px solid; BORDER-LEFT: #333 1px solid; MARGIN: 0px 2px 0px 10px; WIDTH: 10px; HEIGHT: 10px; BORDER-TOP: #333 1px solid; BORDER-RIGHT: #333 1px solid; border-radius: 3px
+  }
+  #tgDetail {
+    OVERFLOW-X: auto; OVERFLOW-Y: hidden; MIN-HEIGHT: 385px; WIDTH: 100%
+  }
+  #tgDetail IMG {
+    MAX-WIDTH: 98%
+  }
+  #stdh {
+    MARGIN: 20px auto 0px; WIDTH: 320px; HEIGHT: 30px
+  }
+  #stdh INPUT {
+    BORDER-BOTTOM: 0px; TEXT-ALIGN: center; BORDER-LEFT: 0px; LINE-HEIGHT: 30px; MARGIN: 0px 30px; WIDTH: 100px; HEIGHT: 30px; COLOR: #fff; BORDER-TOP: 0px; CURSOR: pointer; BORDER-RIGHT: 0px; border-radius: 3px
+  }
+  .stdhBtn {
+    BACKGROUND: #1095a4
+  }
+  .cy {
+    BACKGROUND: #ee5655
+  }
+  #jjDiv {
+    MARGIN: 50px auto 30px; WIDTH: 200px; HEIGHT: 40px
+  }
+  #jjDiv INPUT {
+    BORDER-BOTTOM: 0px; TEXT-ALIGN: center; BORDER-LEFT: 0px; LINE-HEIGHT: 40px; WIDTH: 200px; BACKGROUND: #0f95a6; HEIGHT: 40px; COLOR: #fff; FONT-SIZE: 16px; BORDER-TOP: 0px; CURSOR: pointer; BORDER-RIGHT: 0px; border-radius: 3px
+  }
+  .dtkyd {
+    BACKGROUND: #1095a4; COLOR: white
+  }
+  .dtkcy {
+    BACKGROUND: #ee5655; COLOR: white
+  }
+  .dtkyck {
+    BACKGROUND: #f38700; COLOR: white
+  }
+  #bjs {
+    Z-INDEX: 99; POSITION: absolute; WIDTH: 100%; DISPLAY: none; BACKGROUND: rgb(200,200,200); HEIGHT: 100%; TOP: 0px; LEFT: 0px
+  }
+  #dtsmdiv {
+    Z-INDEX: 100; BORDER-BOTTOM: #1095a4 1px solid; POSITION: absolute; BORDER-LEFT: #1095a4 1px solid; MARGIN-TOP: -195px; WIDTH: 900px; DISPLAY: none; BACKGROUND: #fff; HEIGHT: 390px; MARGIN-LEFT: -450px; BORDER-TOP: #1095a4 1px solid; TOP: 50%; BORDER-RIGHT: #1095a4 1px solid; LEFT: 50%; border-radius: 3px
+  }
+  #close {
+    POSITION: absolute; WIDTH: 20px; BACKGROUND: url(11_files/close.jpg) no-repeat center 50%; HEIGHT: 20px; TOP: 20px; CURSOR: pointer; RIGHT: 20px
+  }
+  .btm_options {
+      width: 70px;
+      height: 20px;
+      line-height: 20px;
+      float: left;
+  }
+  </STYLE>
+
+
+<FORM id=form runat="server">
+<DIV class=page>
+<DIV class=top2></DIV>
+<DIV class=exam_ins2></DIV>
+<DIV style="MARGIN: 10px auto; MIN-HEIGHT: 610px; WIDTH: 1200px; ZOOM: 1; HEIGHT: 650px" id=content>
+<DIV class="leftCon conBody">
+<P style="LINE-HEIGHT: 50px; COLOR: black; FONT-SIZE: 25px; FONT-WEIGHT: 700">通用技术</P><IMG id=ImgStu src="11_files/aigirl.png"> 
+<P>考号：250203020220</P>
+<P>姓名：XXX</P>
+<P>剩余：<SPAN id=lblMiniutes>20</SPAN>分钟</P>
+<DIV style="DISPLAY: none" id=dtsm title=点击查看答题说明 onclick=showDtsm()>答题说明</DIV>
+<DIV id=dtk>答题卡</DIV>
+<DIV style="WIDTH: 184px; HEIGHT: 110px; MARGIN-LEFT: 24px" id=dtkCon>
+<DIV id=dtkDh0 class="dtkTh dtkyck" onclick=JumpQst(this) value="0">1</DIV>
+<DIV id=dtkDh1 class=dtkTh onclick=JumpQst(this) value="1">2</DIV>
+<DIV id=dtkDh2 class=dtkTh onclick=JumpQst(this) value="2">3</DIV>
+<DIV id=dtkDh3 class=dtkTh onclick=JumpQst(this) value="3">4</DIV>
+<DIV id=dtkDh4 class=dtkTh onclick=JumpQst(this) value="4">5</DIV>
+<DIV id=dtkDh5 class=dtkTh onclick=JumpQst(this) value="5">6</DIV>
+<DIV id=dtkDh6 class=dtkTh onclick=JumpQst(this) value="6">7</DIV>
+<DIV id=dtkDh7 class=dtkTh onclick=JumpQst(this) value="7">8</DIV>
+<DIV id=dtkDh8 class=dtkTh onclick=JumpQst(this) value="8">9</DIV>
+<DIV id=dtkDh9 class=dtkTh onclick=JumpQst(this) value="9">10</DIV>
+<DIV id=dtkDh10 class=dtkTh onclick=JumpQst(this) value="10">11</DIV>
+<DIV id=dtkDh11 class=dtkTh onclick=JumpQst(this) value="11">12</DIV>
+<DIV id=dtkDh12 class=dtkTh onclick=JumpQst(this) value="12">13</DIV>
+<DIV id=dtkDh13 class=dtkTh onclick=JumpQst(this) value="13">14</DIV>
+<DIV id=dtkDh14 class=dtkTh onclick=JumpQst(this) value="14">15</DIV>
+<DIV id=dtkDh15 class=dtkTh onclick=JumpQst(this) value="15">16</DIV>
+<DIV id=dtkDh16 class=dtkTh onclick=JumpQst(this) value="16">17</DIV>
+<DIV id=dtkDh17 class=dtkTh onclick=JumpQst(this) value="17">18</DIV>
+<DIV id=dtkDh18 class=dtkTh onclick=JumpQst(this) value="18">19</DIV>
+<DIV id=dtkDh19 class=dtkTh onclick=JumpQst(this) value="19">20</DIV>
+<DIV id=dtkDh20 class=dtkTh onclick=JumpQst(this) value="20">21</DIV>
+<DIV id=dtkDh21 class=dtkTh onclick=JumpQst(this) value="21">22</DIV>
+<DIV id=dtkDh22 class=dtkTh onclick=JumpQst(this) value="22">23</DIV>
+<DIV id=dtkDh23 class=dtkTh onclick=JumpQst(this) value="23">24</DIV>
+<DIV id=dtkDh24 class=dtkTh onclick=JumpQst(this) value="24">25</DIV></DIV>
+<DIV id=dtkBj><INPUT class=dtkTsk>未答 <INPUT class="dtkTsk dtkyck">已查看 <INPUT class="dtkTsk dtkyd">已答 </DIV></DIV>
+<DIV class="rightCon conBody">
+<DIV style="MIN-HEIGHT: 480px" id=tgDetail>
+<DIV></DIV>
+<DIV id=DIV125311111131 class=con_box name="DIV125311111131">
+<DIV class=box_top>
+<DIV class=box_title>【1-单选题】</DIV>
+<DIV class=box_center>制造业中，从手工制作陶器，工艺粗糙、产量少，到采用模具成型、自动化烧制等先进制造技术，陶器的质量和生产效率都极大提高。这种制造技术的进步，主要着眼于（&nbsp;&nbsp;&nbsp;）。
+<P>A．炫耀先进制造技术的先进程度
+<P>B．推进陶瓷工艺学等学科理论完善
+<P>C．破除陶器生产效率低、品质不高的困境
+<P>D．打造陶艺展厅里精美华丽的形象，满足视觉要求</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253111111310 onclick=divclicks(1) value=A type=radio name=A125311111131>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253111111311 onclick=divclicks(1) value=B type=radio name=A125311111131>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253111111312 onclick=divclicks(1) value=C type=radio name=A125311111131>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253111111313 onclick=divclicks(1) value=D type=radio name=A125311111131>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125811221103 class=con_box name="DIV125811221103">
+<DIV class=box_top>
+<DIV class=box_title>【2-单选题】</DIV>
+<DIV class=box_center>山区修建盘山公路时，工程师们巧妙设计路线，尽量避开生态脆弱区，并且在公路两旁设置生态廊道，方便野生动物迁徙，减少对自然生态的割裂。该案例体现了（&nbsp;&nbsp;&nbsp;）。
+<P>A．技术与自然的关系
+<P>B．技术与社会的关系
+<P>C．技术与人的关系
+<P>D．技术与文化的关系</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258112211030 onclick=divclicks(1) value=A type=radio name=A125811221103>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258112211031 onclick=divclicks(1) value=B type=radio name=A125811221103>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258112211032 onclick=divclicks(1) value=C type=radio name=A125811221103>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258112211033 onclick=divclicks(1) value=D type=radio name=A125811221103>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125711331101 class=con_box name="DIV125711331101">
+<DIV class=box_top>
+<DIV class=box_title>【3-单选题】</DIV>
+<DIV class=box_center>现代汽车的制造是一个复杂的过程。从汽车发动机的设计与制造，到车内各种电子控制系统的集成，再到车身外观的流线型设计，以及考虑人体舒适度的座椅和内饰布局等，需要运用机械工程、电子技术、材料科学、空气动力学、人机工程学等多方面的知识。这主要体现了技术的（&nbsp;&nbsp;&nbsp;）。
+<P>A．实用性
+<P>B．两面性
+<P>C．时效性
+<P>D．综合性</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257113311010 onclick=divclicks(1) value=A type=radio name=A125711331101>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257113311011 onclick=divclicks(1) value=B type=radio name=A125711331101>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257113311012 onclick=divclicks(1) value=C type=radio name=A125711331101>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257113311013 onclick=divclicks(1) value=D type=radio name=A125711331101>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125711421123 class=con_box name="DIV125711421123">
+<DIV class=box_top>
+<DIV class=box_title>【4-单选题】</DIV>
+<DIV class=box_center>专利是知识产权的重要组成部分，是国家按专利法授予申请人在一定时间内对其发明成果所享有的独占、使用和处分的权利。某工作室设计出一款复古风格的音响外壳，并在我国取得了外观设计专利。下列对该专利的说法中正确的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．期限为20年
+<P>B．任何人可以无偿使用
+<P>C．受我国法律的保护
+<P>D．无需申请自动获得</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257114211230 onclick=divclicks(1) value=A type=radio name=A125711421123>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257114211231 onclick=divclicks(1) value=B type=radio name=A125711421123>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257114211232 onclick=divclicks(1) value=C type=radio name=A125711421123>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257114211233 onclick=divclicks(1) value=D type=radio name=A125711421123>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125312111133 class=con_box name="DIV125312111133">
+<DIV class=box_top>
+<DIV class=box_title>【5-单选题】</DIV>
+<DIV class=box_center>太阳能光伏发电技术，将太阳能转化为电能，减少了对传统化石能源的依赖，在为人类提供清洁能源的同时，也减少了对自然环境的污染，且其技术不断发展创新。该设计理念体现了（&nbsp;&nbsp;&nbsp;）。
+<P>A．技道合一
+<P>B．技术至上
+<P>C．自然主导
+<P>D．创新驱动</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253121111330 onclick=divclicks(1) value=A type=radio name=A125312111133>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253121111331 onclick=divclicks(1) value=B type=radio name=A125312111133>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253121111332 onclick=divclicks(1) value=C type=radio name=A125312111133>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253121111333 onclick=divclicks(1) value=D type=radio name=A125312111133>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125712211114 class=con_box name="DIV125712211114">
+<DIV class=box_top>
+<DIV class=box_title>【6-单选题】</DIV>
+<DIV class=box_center>某公司把快充技术运用到手机设计中，通过优化手机整体设计和宣传快充优势，让快充技术得到消费者认可。该案例体现了（&nbsp;&nbsp;&nbsp;）。
+<P>A．设计为技术实现价值
+<P>B．设计促进技术的发展
+<P>C．技术是设计创新的基础
+<P>D．设计受到现有技术的制约</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257122111140 onclick=divclicks(1) value=A type=radio name=A125712211114>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257122111141 onclick=divclicks(1) value=B type=radio name=A125712211114>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257122111142 onclick=divclicks(1) value=C type=radio name=A125712211114>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257122111143 onclick=divclicks(1) value=D type=radio name=A125712211114>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125713111143 class=con_box name="DIV125713111143">
+<DIV class=box_top>
+<DIV class=box_title>【7-单选题】</DIV>
+<DIV class=box_center>设计是一项创新活动，有其工作的一般过程，要遵循一定的工作程序。在进行敞开式垃圾桶的改进设计时，下列做法不正确的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．使用计算机辅助制图软件绘制图样
+<P>B．通过观察、访谈和问卷调查明确要解决的问题
+<P>C．依据一定的原则对产生的多个设计方案进行筛选
+<P>D．方案构思时重视垃圾桶的容量忽略材料价格和造型</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257131111430 onclick=divclicks(1) value=A type=radio name=A125713111143>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257131111431 onclick=divclicks(1) value=B type=radio name=A125713111143>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257131111432 onclick=divclicks(1) value=C type=radio name=A125713111143>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257131111433 onclick=divclicks(1) value=D type=radio name=A125713111143>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125713211114 class=con_box name="DIV125713211114">
+<DIV class=box_top>
+<DIV class=box_title>【8-单选题】</DIV>
+<DIV class=box_center>设计的原则是从事设计活动时的依据和准则。下列设计体现了科学性原则的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．某汽车零部件厂严格依据标准生产发动机螺栓，确保发动机的整体性能稳定
+<P>B．某椅子为追求独特造型，采用不稳定结构，坐下时容易倾倒
+<P>C．某灯具为追求个性外观，使用过于复杂的图案，影响照明效果
+<P>D．设计建筑时，为了打造独特的建筑风格，使用大量稀有建筑材料，不考虑材料成本</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257132111140 onclick=divclicks(1) value=A type=radio name=A125713211114>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257132111141 onclick=divclicks(1) value=B type=radio name=A125713211114>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257132111142 onclick=divclicks(1) value=C type=radio name=A125713211114>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257132111143 onclick=divclicks(1) value=D type=radio name=A125713211114>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125713311115 class=con_box name="DIV125713311115">
+<DIV class=box_top>
+<DIV class=box_title>【9-单选题】</DIV>
+<DIV class=box_center>在进行商业广告牌的设计时，采用了如图所示的方法寻找最有价值的创意。这种收集创意的方法是（&nbsp;&nbsp;&nbsp;）。
+<P><IMG src="1_files/9.PNG">
+<P>A．仿生法
+<P>B．联想法
+<P>C．思维导图法
+<P>D．头脑风暴法</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257133111150 onclick=divclicks(1) value=A type=radio name=A125713311115>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257133111151 onclick=divclicks(1) value=B type=radio name=A125713311115>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257133111152 onclick=divclicks(1) value=C type=radio name=A125713311115>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1257133111153 onclick=divclicks(1) value=D type=radio name=A125713311115>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125314121129 class=con_box name="DIV125314121129">
+<DIV class=box_top>
+<DIV class=box_title>【10-单选题】</DIV>
+<DIV class=box_center>机械零件图一般由三部分构成：标题栏及说明、三视图及尺寸标注和其他辅助图。如图所示的支架零件图，分析三视图及尺寸标注可获得的信息是（&nbsp;&nbsp;&nbsp;）。
+<P><IMG src="1_files/10.PNG">
+<P>A．本色阳极氧化
+<P>B．材料：铝合金
+<P>C．棱边倒角1×45°
+<P>D．宽度尺寸100mm</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253141211290 onclick=divclicks(1) value=A type=radio name=A125314121129>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253141211291 onclick=divclicks(1) value=B type=radio name=A125314121129>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253141211292 onclick=divclicks(1) value=C type=radio name=A125314121129>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253141211293 onclick=divclicks(1) value=D type=radio name=A125314121129>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125314211132 class=con_box name="DIV125314211132">
+<DIV class=box_top>
+<DIV class=box_title>【11-单选题】</DIV>
+<DIV class=box_center>依据三视图，选择对应的立体图是（&nbsp;&nbsp;&nbsp;）。
+<P><IMG src="1_files/11.PNG"></P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253142111320 onclick=divclicks(1) value=A type=radio name=A125314211132>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253142111321 onclick=divclicks(1) value=B type=radio name=A125314211132>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253142111322 onclick=divclicks(1) value=C type=radio name=A125314211132>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253142111323 onclick=divclicks(1) value=D type=radio name=A125314211132>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125315111103 class=con_box name="DIV125315111103">
+<DIV class=box_top>
+<DIV class=box_title>【12-单选题】</DIV>
+<DIV class=box_center>在一般的工程领域，材料的机械性能与设计工作的关系甚为密切，下列不属于机械性能的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．耐碱性
+<P>B．强度
+<P>C．硬度度
+<P>D．韧性</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253151111030 onclick=divclicks(1) value=A type=radio name=A125315111103>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253151111031 onclick=divclicks(1) value=B type=radio name=A125315111103>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253151111032 onclick=divclicks(1) value=C type=radio name=A125315111103>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253151111033 onclick=divclicks(1) value=D type=radio name=A125315111103>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125815221112 class=con_box name="DIV125815221112">
+<DIV class=box_top>
+<DIV class=box_title>【13-单选题】</DIV>
+<DIV class=box_center>床垫生产企业为验证床垫在长期使用后的弹性恢复能力，在实验室用仿造人体重量的重物持续施压床垫，经过一定时间后，测量床垫的弹性指标。该技术试验属于（&nbsp;&nbsp;&nbsp;）。
+<P>A．模拟试验
+<P>B．虚拟试验
+<P>C．优选试验
+<P>D．强化试验</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258152211120 onclick=divclicks(1) value=A type=radio name=A125815221112>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258152211121 onclick=divclicks(1) value=B type=radio name=A125815221112>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258152211122 onclick=divclicks(1) value=C type=radio name=A125815221112>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258152211123 onclick=divclicks(1) value=D type=radio name=A125815221112>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125221111141 class=con_box name="DIV125221111141">
+<DIV class=box_top>
+<DIV class=box_title>【14-单选题】</DIV>
+<DIV class=box_center>如图所示的台灯灯罩，从力学的架构与形态考虑属于壳体结构。壳体结构是由（&nbsp;&nbsp;&nbsp;）组成的空间结构。
+<P><IMG src="1_files/14.PNG">
+<P>A．曲面形板与边缘构件
+<P>B．实心块
+<P>C．刚性杆件
+<P>D．柔性绳索</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252211111410 onclick=divclicks(1) value=A type=radio name=A125221111141>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252211111411 onclick=divclicks(1) value=B type=radio name=A125221111141>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252211111412 onclick=divclicks(1) value=C type=radio name=A125221111141>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252211111413 onclick=divclicks(1) value=D type=radio name=A125221111141>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125021221113 class=con_box name="DIV125021221113">
+<DIV class=box_top>
+<DIV class=box_title>【15-单选题】</DIV>
+<DIV class=box_center>流程在生产生活中被广泛应用，以下案例中体现技术的环保意识的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．生产酸奶的流程中，封装环节采用能够回收再利用的材料取代塑料包装
+<P>B．生产奶粉的流程中，从牛奶乳的验收、杀菌、真空浓缩、喷雾干燥、出粉到封装，必须严格遵守行业标准
+<P>C．患者去医院就诊的流程中，取药环节用自动取药系统取代人工取药
+<P>D．在银行营业员的指导下，顾客使用智能柜员机较快完成存取款、理财业务</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1250212211130 onclick=divclicks(1) value=A type=radio name=A125021221113>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1250212211131 onclick=divclicks(1) value=B type=radio name=A125021221113>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1250212211132 onclick=divclicks(1) value=C type=radio name=A125021221113>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1250212211133 onclick=divclicks(1) value=D type=radio name=A125021221113>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125221321129 class=con_box name="DIV125221321129">
+<DIV class=box_top>
+<DIV class=box_title>【16-单选题】</DIV>
+<DIV class=box_center>根据系统的状态和时间的关系，系统可以分为静态系统和动态系统。下列对静态系统的描述不正确的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．系统的结构、状态都会随着时间而发生改变
+<P>B．事物总是运动变化的，绝对的静态系统是不存在的
+<P>C．通常是指在一定条件下、一定时期内维持静态
+<P>D．是有条件的、暂时（阶段性）的和相对的</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252213211290 onclick=divclicks(1) value=A type=radio name=A125221321129>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252213211291 onclick=divclicks(1) value=B type=radio name=A125221321129>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252213211292 onclick=divclicks(1) value=C type=radio name=A125221321129>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252213211293 onclick=divclicks(1) value=D type=radio name=A125221321129>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125221421123 class=con_box name="DIV125221421123">
+<DIV class=box_top>
+<DIV class=box_title>【17-单选题】</DIV>
+<DIV class=box_center>智能控制是自动控制发展的高级阶段，将人类的学习、自适应、决策等能力引入控制系统，使其具有类似于人的智能。下列属于智能控制的是（&nbsp;&nbsp;&nbsp;）。&nbsp;
+<P>A．人驾驶汽车时对行驶方向的控制
+<P>B．转动旋钮更换收音机频道的控制
+<P>C．路灯根据光线的强弱自行打开或关闭的控制
+<P>D．空调根据外界气候条件，按照设定的指标进行判断，自行选择运行模式进行工作的控制</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252214211230 onclick=divclicks(1) value=A type=radio name=A125221421123>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252214211231 onclick=divclicks(1) value=B type=radio name=A125221421123>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252214211232 onclick=divclicks(1) value=C type=radio name=A125221421123>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252214211233 onclick=divclicks(1) value=D type=radio name=A125221421123>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125222111133 class=con_box name="DIV125222111133">
+<DIV class=box_top>
+<DIV class=box_title>【18-单选题】</DIV>
+<DIV class=box_center>空调的结构设计必须具有针对性，如制冷、辅热及除湿等，以满足用户不同的需求。这体现了系统具有（&nbsp;&nbsp;&nbsp;）。
+<P>A．整体性
+<P>B．相关性
+<P>C．功能性
+<P>D．环境适应性</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252221111330 onclick=divclicks(1) value=A type=radio name=A125222111133>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252221111331 onclick=divclicks(1) value=B type=radio name=A125222111133>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252221111332 onclick=divclicks(1) value=C type=radio name=A125222111133>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252221111333 onclick=divclicks(1) value=D type=radio name=A125222111133>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125222221107 class=con_box name="DIV125222221107">
+<DIV class=box_top>
+<DIV class=box_title>【19-单选题】</DIV>
+<DIV class=box_center>某学校决定新建两间教室。在进行教室系统的设计时，下列分析或做法不合理的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．从整体出发，以系统整体功能最优确定系统目标
+<P>B．运用系统的思想分析该系统的组成，画出系统组成示意图
+<P>C．针对多个方案需要进行综合分析、比较权衡确定最优方案
+<P>D．在综合分析又无法统筹兼顾时，可以忽略科学性原则</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252222211070 onclick=divclicks(1) value=A type=radio name=A125222221107>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252222211071 onclick=divclicks(1) value=B type=radio name=A125222221107>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252222211072 onclick=divclicks(1) value=C type=radio name=A125222221107>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1252222211073 onclick=divclicks(1) value=D type=radio name=A125222221107>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125323111119 class=con_box name="DIV125323111119">
+<DIV class=box_top>
+<DIV class=box_title>【20-单选题】</DIV>
+<DIV class=box_center>不同的结构，能承受不同的力，抵抗不同的变形。构件受拉时，其受力特点是（&nbsp;&nbsp;&nbsp;）。
+<P>A．承受垂直于构件轴线的外力
+<P>B．承受沿构件轴线方向的压力
+<P>C．承受两个作用线相距很近、大小相等、方向相反的力
+<P>D．在通过构件轴线的平面内，承受垂直于构件轴线外力的作用</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253231111190 onclick=divclicks(1) value=A type=radio name=A125323111119>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253231111191 onclick=divclicks(1) value=B type=radio name=A125323111119>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253231111192 onclick=divclicks(1) value=C type=radio name=A125323111119>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253231111193 onclick=divclicks(1) value=D type=radio name=A125323111119>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125823211115 class=con_box name="DIV125823211115">
+<DIV class=box_top>
+<DIV class=box_title>【21-单选题】</DIV>
+<DIV class=box_center>砖雕制作包含选土、制坯、雕刻、烧制和安装等小过程。从流程的角度来看，这些小过程被称为（&nbsp;&nbsp;&nbsp;）。
+<P>A．环节
+<P>B．时序
+<P>C．步骤
+<P>D．程序</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258232111150 onclick=divclicks(1) value=A type=radio name=A125823211115>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258232111151 onclick=divclicks(1) value=B type=radio name=A125823211115>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258232111152 onclick=divclicks(1) value=C type=radio name=A125823211115>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1258232111153 onclick=divclicks(1) value=D type=radio name=A125823211115>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125323321149 class=con_box name="DIV125323321149">
+<DIV class=box_top>
+<DIV class=box_title>【22-单选题】</DIV>
+<DIV class=box_center>某企业生产某种产品，原来的生产流程中，对生产数据的记录和分析依靠人工完成，效率低且容易出错。现在计划引入生产管理软件系统，实现数据的自动化采集、记录和分析。以下关于这种优化的说法正确的是（&nbsp;&nbsp;&nbsp;）。
+<P>A．自动化数据管理可以完全避免数据错误
+<P>B．软件系统安装后即可使用，不需要对员工进行培训
+<P>C．需要根据企业生产流程和需求对软件系统进行定制化设置，以确保其有效性
+<P>D．引入软件系统后，原来的人工数据记录工作可以立即停止，不会有任何影响</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253233211490 onclick=divclicks(1) value=A type=radio name=A125323321149>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253233211491 onclick=divclicks(1) value=B type=radio name=A125323321149>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253233211492 onclick=divclicks(1) value=C type=radio name=A125323321149>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253233211493 onclick=divclicks(1) value=D type=radio name=A125323321149>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125324111121 class=con_box name="DIV125324111121">
+<DIV class=box_top>
+<DIV class=box_title>【23-单选题】</DIV>
+<DIV class=box_center>简易的电动卷闸门控制系统，按下上升或下降按钮，卷闸门按固定速度上升或下降。在这个开环控制系统中，控制卷闸门运动方向的执行器是（&nbsp;&nbsp;&nbsp;）。
+<P>A．按钮
+<P>B．卷闸门帘
+<P>C．卷闸门轨道
+<P>D．电机</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253241111210 onclick=divclicks(1) value=A type=radio name=A125324111121>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253241111211 onclick=divclicks(1) value=B type=radio name=A125324111121>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253241111212 onclick=divclicks(1) value=C type=radio name=A125324111121>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253241111213 onclick=divclicks(1) value=D type=radio name=A125324111121>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125325111118 class=con_box name="DIV125325111118">
+<DIV class=box_top>
+<DIV class=box_title>【24-单选题】</DIV>
+<DIV class=box_center>地铁列车进站速度控制系统的工作原理：为保证乘客上下车安全与舒适，地铁调度系统会根据站台客流情况、列车运行间隔等因素，设定列车进站时的期望速度，如高峰时段放慢进站速度以便乘客有序上下车；非高峰时段可适当加快。列车控制系统依据这个设定，结合速度传感器反馈，调节制动装置，控制进站速度。在地铁列车进站速度控制系统中，“地铁调度系统设定的列车进站期望速度”是本控制系统的（&nbsp;&nbsp;&nbsp;）。
+<P>A．输入量
+<P>B．输出量
+<P>C．控制量
+<P>D．反馈量</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253251111180 onclick=divclicks(1) value=A type=radio name=A125325111118>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253251111181 onclick=divclicks(1) value=B type=radio name=A125325111118>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253251111182 onclick=divclicks(1) value=C type=radio name=A125325111118>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253251111183 onclick=divclicks(1) value=D type=radio name=A125325111118>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+
+<DIV id=DIV125325211104 class=con_box name="DIV125325211104">
+<DIV class=box_top>
+<DIV class=box_title>【25-单选题】</DIV>
+<DIV class=box_center>薄板材料可以通过折叠改变其形状以提高结构构件（&nbsp;&nbsp;&nbsp;）的目的。
+<P>A．弹性
+<P>B．硬度
+<P>C．强度
+<P>D．稳定性</P></DIV></DIV>
+<DIV class=box_bottom>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253252111040 onclick=divclicks(1) value=A type=radio name=A125325211104>A</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253252111041 onclick=divclicks(1) value=B type=radio name=A125325211104>B</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253252111042 onclick=divclicks(1) value=C type=radio name=A125325211104>C</DIV>
+<DIV class=btm_options><INPUT style="PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px" id=A1253252111043 onclick=divclicks(1) value=D type=radio name=A125325211104>D</DIV></DIV></DIV>
+<HR color=#ff0000 SIZE=1>
+<INPUT id=CztNum value=0 size=10 type=hidden name=CztNum><INPUT id=ws_dir2 value=Z:\ size=3 type=hidden name=ws_dir2><INPUT id=hidStuNo value=250203020259 type=hidden name=hidStuNo><INPUT id=hidClsNo value=020302-B003 type=hidden name=hidClsNo><INPUT id=QINDEX value=125311111123,1,4,125811231119,1,4,125711371102,1,4,125711411116,1,4,125312111138,1,4,125712211135,1,4,125713111111,1,4,125713211156,1,4,125713321102,1,4,125814121116,1,4,125314211114,1,4,125315111126,1,4,125815221143,1,4,125221111106,1,4,125021221125,1,4,125221311108,1,4,125221411123,1,4,125222111119,1,4,125222211106,1,4,125323111136,1,4,125823211119,1,4,125323311123,1,4,125324111143,1,4,125325111154,1,4,125325211129,1,4, size=90 type=hidden name=QINDEX>
+</DIV>
+<DIV id=stdh><INPUT style="BACKGROUND: #aaaaaa" id=syt class=stdhBtn disabled onclick=showPrevQst() value="上 一 题" type=button><INPUT style="BACKGROUND: #fb8c23" id=xyt class=stdhBtn onclick=showNextQst() value="下 一 题" type=button> </DIV>
+<DIV id=jjDiv><INPUT onclick=goPSave() value=我要交卷 type=button> </DIV></DIV></DIV>
+<DIV class=bottom>河北省教育考试院 </DIV>
+<DIV style="DISPLAY: none" id=bjs></DIV>
+<DIV style="DISPLAY: none" id=dtsmdiv>
+<DIV id=close title=关闭 onclick=closeDTSM()></DIV>
+<DIV class=answer_left>答题说明</DIV>
+<DIV class=answer_right>1、考生只能打开一个答题窗口，保存答题结果并关闭当前的答题窗口后方能打开下一题。<BR>2、计时以监考人员宣布考试结束为准，届时考生必须立即保存答题结果并关闭答题窗口。<BR>3、出现误操作、电脑故障等特殊情况，请向监考人员举手示意。<BR>4、所有试题生成到答题文件夹中以你的考号命名的文件夹中（见下图），只有在此文件夹答题才有效。 <BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—— Z:\250203020220 ——EXCEL<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|——WORD<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|——Internet<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|——Python<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|——......<BR>5、若无特别说明，字母和数字一律按英文字符对待。<BR>6、试卷网页中屏蔽鼠标右键，屏蔽快捷键复制功能，如果需要输入文字必须用键盘输入。<BR></DIV>
+<DIV style="TEXT-ALIGN: center; LINE-HEIGHT: 30px; MARGIN: 20px auto; WIDTH: 120px; BACKGROUND: #1095a4; HEIGHT: 30px; COLOR: white; CURSOR: pointer; border-radius: 3px" id=jxdt onclick=closeDTSM()>开始答题</DIV></DIV></DIV><INPUT id=ws_dir2 value=Z:\ size=3 type=hidden name=ws_dir2> <INPUT id=hidStuNo value=250203020220 type=hidden name=hidStuNo> <INPUT id=hidClsNo value=020302-B003 type=hidden name=hidClsNo> <INPUT id=QINDEX size=90 type=hidden name=QINDEX> <INPUT id=hidQstNoList value=125311111146|125811211110|125711341102|125711421126|125312111111|125712211133|125713111120|125713211120|125713321126|125314121137|125314211136|125315111140|125815221134|125221111135|125221211122|125221321106|125221421101|125222111125|125222221113|125323111129|125823211109|125323321140|125324111107|125325111114|125325211126| type=hidden name=hidQstNoList> <INPUT id=hidNowQstNo value=0 type=hidden name=hidNowQstNo> <INPUT id=hidMaxQstNo value=24 type=hidden name=hidMaxQstNo> <INPUT id=hidSubcno value=21 type=hidden name=hidSubcno> <INPUT id=idShowDtsm value=1 type=hidden name=idShowDtsm> </FORM></BODY></HTML>

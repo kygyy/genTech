@@ -1,0 +1,48 @@
+BODY {
+	POSITION: relative; TOP: 0px; LEFT: 0px
+}
+.subj_title {
+	Z-INDEX: 1000; BORDER-BOTTOM: 0px; POSITION: absolute; TEXT-ALIGN: center; BORDER-LEFT: 0px; LINE-HEIGHT: 50px; WIDTH: 400px; HEIGHT: 50px; COLOR: white; MARGIN-LEFT: -200px; FONT-SIZE: 25px; BORDER-TOP: 0px; TOP: 135px; FONT-WEIGHT: 700; BORDER-RIGHT: 0px; LEFT: 50%
+}
+.allbox {
+	BORDER-BOTTOM: #e7cf37 1px solid; PADDING-BOTTOM: 10px; LINE-HEIGHT: 40px; MARGIN: 0px auto; PADDING-LEFT: 0px; WIDTH: 960px; PADDING-RIGHT: 0px; HEIGHT: 40px; COLOR: #323232; PADDING-TOP: 40px
+}
+.box_con {
+	LINE-HEIGHT: 40px; WIDTH: 280px; FLOAT: left; HEIGHT: 40px; OVERFLOW: hidden
+}
+.answer_sm {
+	PADDING-BOTTOM: 20px; MARGIN: 0px auto 20px; PADDING-LEFT: 50px; WIDTH: 898px; PADDING-RIGHT: 50px; BACKGROUND: #fff; COLOR: red; OVERFLOW: hidden; PADDING-TOP: 20px
+}
+.answer_left {
+	WIDTH: 100px; FLOAT: left; FONT-SIZE: 18px
+}
+.answer_right {
+	LINE-HEIGHT: 24px; WIDTH: 780px; FLOAT: right; FONT-SIZE: 14px
+}
+.con_box {
+	BORDER-BOTTOM: #e5e5e5 1px solid; BORDER-LEFT: #e5e5e5 1px solid; WIDTH: 1000px; MARGIN-BOTTOM: 20px; BACKGROUND: #fff; BORDER-TOP: #e5e5e5 1px solid; BORDER-RIGHT: #e5e5e5 1px solid
+}
+.box_top {
+	PADDING-BOTTOM: 20px; LINE-HEIGHT: 40px; PADDING-LEFT: 0px; WIDTH: 998px; PADDING-RIGHT: 0px; FONT-SIZE: 14px; PADDING-TOP: 0px
+}
+.box_title {
+	LINE-HEIGHT: 40px; BACKGROUND: #14b5b0; HEIGHT: 40px; COLOR: white; FONT-SIZE: 16px; FONT-WEIGHT: bold
+}
+.box_center {
+	MARGIN: 0px auto; WIDTH: 920px
+}
+.box_center P {
+	PADDING-BOTTOM: 0px; MARGIN: 0px; PADDING-LEFT: 0px; PADDING-RIGHT: 0px; PADDING-TOP: 0px
+}
+.icon {
+	LINE-HEIGHT: 40px; WIDTH: 20px; FLOAT: left; HEIGHT: 40px; FONT-WEIGHT: bold
+}
+.box_bottom {
+	MARGIN: 10px auto; WIDTH: 920px; HEIGHT: 22px
+}
+.btm_options {
+	LINE-HEIGHT: 20px; WIDTH: 70px; FLOAT: left; HEIGHT: 20px
+}
+.open_button {
+	BORDER-BOTTOM: #aaa 1px solid; TEXT-ALIGN: center; BORDER-LEFT: #aaa 1px solid; LINE-HEIGHT: 30px; MARGIN: 20px 0px 0px 108px; WIDTH: 100px; BACKGROUND: #ee4a48; HEIGHT: 30px; COLOR: #fff; FONT-SIZE: 14px; BORDER-TOP: #aaa 1px solid; CURSOR: pointer; BORDER-RIGHT: #aaa 1px solid
+}
